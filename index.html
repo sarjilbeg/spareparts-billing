@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="hi" data-weather="clear">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MausamPulse — Live Weather & Rain Intelligence</title>
+  <style>
+    :root {
+      --bg-1: #071326;
+      --bg-2: #0f294a;
+      --accent: #38bdf8;
+      --accent-2: #22d3ee;
+      --card: rgba(12, 27, 51, 0.72);
+      --border: rgba(148, 163, 184, 0.24);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --rain: #60a5fa;
+      --radius: 20px;
+    }
+
+    [data-weather="rain"] {
+      --bg-1: #0b1320;
+      --bg-2: #1e293b;
+      --accent: #60a5fa;
+      --accent-2: #818cf8;
+    }
+    [data-weather="storm"] {
+      --bg-1: #090914;
+      --bg-2: #271a40;
+      --accent: #c084fc;
+      --accent-2: #38bdf8;
+    }
+    [data-weather="clouds"] {
+      --bg-1: #111827;
+      --bg-2: #334155;
+      --accent: #94a3b8;
+      --accent-2: #38bdf8;
+    }
+    [data-weather="hot"] {
+      --bg-1: #271106;
+      --bg-2: #7c2d12;
+      --accent: #fb923c;
+      --accent-2: #facc15;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 15% 15%, var(--bg-2), var(--bg-1) 70%);
+      transition: background 0.6s ease;
+      padding: 20px 14px 60px;
+    }
+
+    .container { max-width: 1120px; margin: 0 auto; }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .brand h1 { margin: 0; font-size: 28px; }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+
+    .search-box { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; max-width: 520px; }
+    input, button, select {
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+      outline: none;
+    }
+    input {
+      flex: 1;
+      min-width: 180px;
+      padding: 12px 14px;
+      background: rgba(2, 6, 23, 0.55);
+      color: var(--text);
+    }
+    button {
+      padding: 12px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+    button:hover { border-color: var(--accent); background: rgba(255, 255, 255, 0.15); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #04101c;
+      border: none;
+    }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .chip { padding: 6px 12px; font-size: 12px; border-radius: 999px; }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+    }
+    .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .temp-big { font-size: 56px; font-weight: 800; line-height: 1; color: var(--accent); }
+    .condition { font-size: 18px; font-weight: 700; margin-top: 6px; }
+    .meta { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+    .rain-intel-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .intel-box {
+      background: rgba(2, 6, 23, 0.42);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .intel-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); }
+    .intel-val { font-size: 20px; font-weight: 800; margin-top: 6px; color: var(--accent); }
+    .intel-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .metric-val { font-size: 22px; font-weight: 800; margin-top: 6px; }
+
+    .hourly-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+    .hour-card {
+      min-width: 108px;
+      background: rgba(2, 6, 23, 0.42);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 16px;
+      padding: 12px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .bar-wrap { height: 6px; background: rgba(255, 255, 255, 0.1); border-radius: 999px; overflow: hidden; margin: 8px 0 4px; }
+    .bar { height: 100%; background: linear-gradient(90deg, var(--rain), var(--accent-2)); }
+
+    .daily-list { display: grid; gap: 10px; }
+    .day-row {
+      display: grid;
+      grid-template-columns: 1.1fr 1.4fr 0.9fr 0.9fr;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.35);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 14px;
+    }
+    .status { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .feedback-box textarea {
+      width: 100%;
+      min-height: 76px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.55);
+      color: var(--text);
+      padding: 12px;
+      font-family: inherit;
+      resize: vertical;
+    }
+
+    @media (max-width: 860px) {
+      .grid-main { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .day-row { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="brand">
+        <h1>🌦️ MausamPulse</h1>
+        <p>Live Weather &amp; Rain Intelligence • कब, कितनी, कहाँ और कैसे बरसेगी</p>
+      </div>
+      <div class="search-box">
+        <input id="cityInput" type="text" placeholder="शहर या गाँव खोजें (e.g. Bhadgaon, Jalgaon)" value="Bhadgaon" />
+        <button class="btn-primary" onclick="searchCity()">खोजें</button>
+        <button onclick="useMyLocation()">📍 मेरी लोकेशन</button>
+      </div>
+    </div>
+
+    <div class="chips">
+      <button class="chip" onclick="quickCity('Bhadgaon', 20.66, 75.23)">Bhadgaon</button>
+      <button class="chip" onclick="quickCity('Jalgaon', 21.0077, 75.5626)">Jalgaon</button>
+      <button class="chip" onclick="quickCity('Nashik', 19.9975, 73.7898)">Nashik</button>
+      <button class="chip" onclick="quickCity('Mumbai', 19.076, 72.8777)">Mumbai</button>
+      <button class="chip" onclick="quickCity('Delhi', 28.6139, 77.209)">Delhi</button>
+    </div>
+
+    <div class="status" id="statusText">Open-Meteo लाइव डेटा लोड हो रहा है...</div>
+
+    <div class="grid-main">
+      <div class="card">
+        <div class="hero-top">
+          <div>
+            <div class="meta" id="placeName">Bhadgaon, Maharashtra</div>
+            <div class="temp-big" id="tempNow">--°C</div>
+            <div class="condition" id="condNow">लोड हो रहा है...</div>
+            <div class="meta" id="updatedAt">अपडेट समय: --</div>
+          </div>
+          <div style="text-align:right;">
+            <div id="weatherIcon" style="font-size:54px;">⛅</div>
+            <div class="meta" id="coordsText">Lat: --, Lon: --</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 6px;">🌧️ बारिश का पूरा विश्लेषण</h3>
+        <div class="meta">किसानों, सफ़र और बाहरी काम के लिए तुरंत जानकारी</div>
+        <div class="rain-intel-grid">
+          <div class="intel-box">
+            <div class="intel-label">कब बरसेगी</div>
+            <div class="intel-val" id="rainWhen">--</div>
+            <div class="intel-sub" id="rainWhenSub">अगले 24 घंटों की जाँच</div>
+          </div>
+          <div class="intel-box">
+            <div class="intel-label">कितनी बरसेगी</div>
+            <div class="intel-val" id="rainAmount">--</div>
+            <div class="intel-sub" id="rainAmountSub">24h कुल वर्षा (mm)</div>
+          </div>
+          <div class="intel-box">
+            <div class="intel-label">कहाँ बरसेगी</div>
+            <div class="intel-val" id="rainWhere">--</div>
+            <div class="intel-sub" id="rainWhereSub">क्षेत्रीय दायरा व हवा</div>
+          </div>
+          <div class="intel-box">
+            <div class="intel-label">कैसे बरसेगी</div>
+            <div class="intel-val" id="rainHow">--</div>
+            <div class="intel-sub" id="rainHowSub">तीव्रता व बादल स्थिति</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="metrics">
+      <div class="card"><div class="intel-label">महसूस</div><div class="metric-val" id="feelsLike">--°C</div></div>
+      <div class="card"><div class="intel-label">नमी</div><div class="metric-val" id="humidity">--%</div></div>
+      <div class="card"><div class="intel-label">हवा की रफ़्तार</div><div class="metric-val" id="windSpeed">-- km/h</div></div>
+      <div class="card"><div class="intel-label">बारिश की संभावना</div><div class="metric-val" id="rainProb">--%</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h3 style="margin:0 0 12px;">⏳ अगले 24 घंटे</h3>
+      <div class="hourly-strip" id="hourlyStrip"></div>
+    </div>
+
+    <div class="grid-main">
+      <div class="card">
+        <h3 style="margin:0 0 12px;">📅 7-दिन का पूर्वानुमान</h3>
+        <div class="daily-list" id="dailyList"></div>
+      </div>
+      <div class="card feedback-box">
+        <h3 style="margin:0 0 8px;">💬 फीडबैक और रिपोर्ट</h3>
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <select id="fbRating" style="padding:10px;background:rgba(2,6,23,0.65);color:var(--text);">
+            <option value="सटीक">⭐ सटीक</option>
+            <option value="लगभग सही">👍 लगभग सही</option>
+            <option value="सुधार ज़रूरी">🛠️ सुधार ज़रूरी</option>
+          </select>
+          <button class="btn-primary" onclick="saveFeedback()">भेजें</button>
+        </div>
+        <textarea id="fbText" placeholder="अपना सुझाव या बारिश की असल स्थिति लिखें..."></textarea>
+        <div id="fbList" style="margin-top:12px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WEATHER_MAP = {
+      0: ["साफ़ आसमान", "☀️", "clear"], 1: ["हल्के बादल", "🌤️", "clear"],
+      2: ["आंशिक बादल", "⛅", "clouds"], 3: ["घने बादल", "☁️", "clouds"],
+      45: ["कोहरा", "🌫️", "clouds"], 48: ["घना कोहरा", "🌫️", "clouds"],
+      51: ["हल्की बूंदाबांदी", "🌦️", "rain"], 53: ["बूंदाबांदी", "🌦️", "rain"],
+      55: ["तेज़ बूंदाबांदी", "🌧️", "rain"], 61: ["हल्की बारिश", "🌧️", "rain"],
+      63: ["मध्यम बारिश", "🌧️", "rain"], 65: ["भारी बारिश", "⛈️", "rain"],
+      80: ["हल्की बौछारें", "🌦️", "rain"], 81: ["तेज़ बौछारें", "🌧️", "rain"],
+      82: ["मूसलाधार बौछारें", "⛈️", "storm"], 95: ["गरज-चमक के साथ बारिश", "⛈️", "storm"],
+      96: ["ओलावृष्टि / तूफ़ान", "⛈️", "storm"], 99: ["तीव्र तूफ़ान", "⛈️", "storm"]
+    };
+    const setStatus = m => { document.getElementById("statusText").textContent = m; };
+    const windDirLabel = deg => ["उत्तर","उत्तर-पूर्व","पूर्व","दक्षिण-पूर्व","दक्षिण","दक्षिण-पश्चिम","पश्चिम","उत्तर-पश्चिम"][Math.round(deg / 45) % 8];
+    const rainStyleFromMm = (mm, code) => code >= 95 ? "गरज-चमक व बिजली" : mm >= 30 ? "मूसलाधार" : mm >= 8 ? "मध्यम बारिश" : mm > 0.2 ? "हल्की फुहार" : "शुष्क";
+
+    async function quickCity(name, lat, lon) {
+      document.getElementById("cityInput").value = name;
+      await loadWeather(lat, lon, name);
+    }
+    async function searchCity() {
+      const q = document.getElementById("cityInput").value.trim();
+      if (!q) return;
+      setStatus(`"${q}" खोजा जा रहा है...`);
+      try {
+        const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=en&format=json`);
+        const data = await res.json();
+        if (!data.results?.length) return setStatus("शहर/गाँव नहीं मिला।");
+        const p = data.results[0];
+        await loadWeather(p.latitude, p.longitude, [p.name, p.admin1, p.country].filter(Boolean).join(", "));
+      } catch { setStatus("लोकेशन खोजने में समस्या आई।"); }
+    }
+    function useMyLocation() {
+      if (!navigator.geolocation) return setStatus("GPS उपलब्ध नहीं है।");
+      navigator.geolocation.getCurrentPosition(
+        pos => loadWeather(pos.coords.latitude, pos.coords.longitude, "आपकी लोकेशन"),
+        () => setStatus("लोकेशन अनुमति नहीं मिली।")
+      );
+    }
+    async function loadWeather(lat, lon, label) {
+      setStatus(`${label} का मौसम लोड हो रहा है...`);
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,precipitation_probability,precipitation,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&timezone=auto&forecast_days=7`;
+        const data = await (await fetch(url)).json();
+        renderWeather(data, label, lat, lon);
+        setStatus(`लाइव अपडेट • ${label}`);
+      } catch { setStatus("डेटा लोड नहीं हो सका।"); }
+    }
+    function renderWeather(data, label, lat, lon) {
+      const cur = data.current, code = cur.weather_code;
+      const [desc, icon, theme] = WEATHER_MAP[code] || ["बदलता मौसम", "⛅", "clouds"];
+      const temp = Math.round(cur.temperature_2m);
+      document.documentElement.setAttribute("data-weather", temp >= 38 && theme === "clear" ? "hot" : theme);
+      document.getElementById("placeName").textContent = label;
+      document.getElementById("tempNow").textContent = `${temp}°C`;
+      document.getElementById("condNow").textContent = desc;
+      document.getElementById("weatherIcon").textContent = icon;
+      document.getElementById("coordsText").textContent = `Lat: ${Number(lat).toFixed(2)}, Lon: ${Number(lon).toFixed(2)}`;
+      document.getElementById("updatedAt").textContent = `अपडेट: ${new Date(cur.time).toLocaleString("hi-IN")}`;
+      document.getElementById("feelsLike").textContent = `${Math.round(cur.apparent_temperature)}°C`;
+      document.getElementById("humidity").textContent = `${cur.relative_humidity_2m}%`;
+      document.getElementById("windSpeed").textContent = `${Math.round(cur.wind_speed_10m)} km/h`;
+
+      const h = data.hourly, idx = Math.max(0, h.time.findIndex(t => t >= cur.time));
+      const t24 = h.time.slice(idx, idx + 24), p24 = h.precipitation_probability.slice(idx, idx + 24);
+      const r24 = h.precipitation.slice(idx, idx + 24), tp24 = h.temperature_2m.slice(idx, idx + 24), c24 = h.weather_code.slice(idx, idx + 24);
+      document.getElementById("rainProb").textContent = `${Math.max(...p24, 0)}%`;
+
+      const firstR = r24.findIndex((mm, i) => mm > 0.2 || p24[i] >= 60);
+      document.getElementById("rainWhen").textContent = firstR === 0 ? "अभी जारी" : firstR > 0 ? new Date(t24[firstR]).toLocaleTimeString("hi-IN", { hour: "2-digit", minute: "2-digit" }) : "24h में नहीं";
+      document.getElementById("rainWhenSub").textContent = firstR > 0 ? `लगभग ${firstR} घंटे बाद` : "कम संभावना";
+      const totalR = r24.reduce((a, b) => a + (b || 0), 0);
+      document.getElementById("rainAmount").textContent = `${totalR.toFixed(1)} mm`;
+      const dir = windDirLabel(cur.wind_direction_10m || 0);
+      document.getElementById("rainWhere").textContent = `${dir} बेल्ट`;
+      document.getElementById("rainWhereSub").textContent = `${label.split(",")[0]} व आसपास`;
+      const peakR = Math.max(...r24, 0);
+      document.getElementById("rainHow").textContent = rainStyleFromMm(peakR, code);
+      document.getElementById("rainHowSub").textContent = `अधिकतम: ${peakR.toFixed(1)} mm/h`;
+
+      const strip = document.getElementById("hourlyStrip");
+      strip.innerHTML = t24.map((t, i) => `
+        <div class="hour-card">
+          <div style="font-size:12px;color:var(--muted);">${new Date(t).toLocaleTimeString("hi-IN", { hour: "2-digit", minute: "2-digit" })}</div>
+          <div style="font-size:22px;margin:4px 0;">${(WEATHER_MAP[c24[i]] || ["","⛅"])[1]}</div>
+          <div style="font-weight:800;">${Math.round(tp24[i])}°C</div>
+          <div class="bar-wrap"><div class="bar" style="width:${Math.min(100, p24[i] ?? 0)}%"></div></div>
+          <div style="font-size:11px;color:var(--rain);">💧 ${p24[i] ?? 0}% • ${(r24[i] ?? 0).toFixed(1)}mm</div>
+        </div>
+      `).join("");
+
+      const d = data.daily;
+      document.getElementById("dailyList").innerHTML = d.time.map((ds, i) => {
+        const dt = new Date(ds + "T00:00:00");
+        const day = i === 0 ? "आज" : dt.toLocaleDateString("hi-IN", { weekday: "short", day: "numeric", month: "short" });
+        const [dd, di] = WEATHER_MAP[d.weather_code[i]] || ["बदलता", "⛅"];
+        return `<div class="day-row"><div><b>${day}</b></div><div>${di} ${dd}</div><div style="color:var(--rain);">💧 ${d.precipitation_sum[i].toFixed(1)} mm (${d.precipitation_probability_max[i]}%)</div><div style="text-align:right;"><b>${Math.round(d.temperature_2m_max[i])}°</b> / ${Math.round(d.temperature_2m_min[i])}°</div></div>`;
+      }).join("");
+    }
+
+    const FB_KEY = "mausampulse_feedback_v1";
+    function loadFeedback() {
+      const list = JSON.parse(localStorage.getItem(FB_KEY) || "[]");
+      document.getElementById("fbList").innerHTML = list.length
+        ? list.slice(0, 4).map(x => `<div style="padding:8px 10px;border-radius:10px;background:rgba(2,6,23,0.4);margin-bottom:6px;font-size:13px;"><b>${x.rating}</b> • ${x.place}<div>${x.text}</div></div>`).join("")
+        : '<div class="meta">अभी कोई फीडबैक नहीं है।</div>';
+    }
+    function saveFeedback() {
+      const list = JSON.parse(localStorage.getItem(FB_KEY) || "[]");
+      list.unshift({ rating: document.getElementById("fbRating").value, text: document.getElementById("fbText").value.trim() || "कोई टिप्पणी नहीं।", place: document.getElementById("placeName").textContent });
+      localStorage.setItem(FB_KEY, JSON.stringify(list));
+      document.getElementById("fbText").value = "";
+      loadFeedback();
+      setStatus("फीडबैक सेव हो गया!");
+    }
+    loadFeedback();
+    quickCity("Bhadgaon", 20.66, 75.23);
+  </script>
+</body>
+</html>
