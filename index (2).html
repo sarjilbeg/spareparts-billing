@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spare Parts Billing App</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(15, 23, 42, 0.95);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    }
+    .brand { font-weight: 700; font-size: 1.05rem; color: var(--accent); }
+    nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    nav button {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 0.9rem;
+    }
+    nav button.active { background: var(--accent); color: #0f172a; font-weight: 700; border-color: var(--accent); }
+    main { max-width: 960px; margin: 20px auto; padding: 0 16px 40px; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px; margin-bottom: 16px;
+    }
+    .kpi-label { color: var(--muted); font-size: 0.85rem; }
+    .kpi-val { font-size: 1.5rem; font-weight: 700; margin-top: 4px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 9px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0f172a; color: var(--text);
+    }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .btn {
+      background: var(--accent); color: #0f172a; border: none;
+      padding: 9px 14px; border-radius: 8px; font-weight: 700; cursor: pointer;
+    }
+    .btn.secondary { background: var(--border); color: var(--text); }
+    .btn.danger { background: var(--danger); color: #fff; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align: left; }
+    th { color: var(--muted); }
+    .badge-ok { color: var(--ok); font-weight: 700; }
+    .msg { margin-top: 10px; color: var(--ok); font-size: 0.9rem; }
+    @media print {
+      header, .no-print { display: none !important; }
+      body { background: #fff; color: #000; }
+      .card { border: 1px solid #000; background: #fff; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">SpareParts Billing</div>
+    <nav class="no-print">
+      <button data-view="dashboard" class="active">Dashboard</button>
+      <button data-view="invoice">Invoice</button>
+      <button data-view="history">History</button>
+      <button data-view="verify">Verify</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="view-dashboard" class="view active">
+      <div class="grid">
+        <div class="card"><div class="kpi-label">कुल बिल</div><div class="kpi-val" id="kpi-count">0</div></div>
+        <div class="card"><div class="kpi-label">कुल बिक्री (₹)</div><div class="kpi-val" id="kpi-total">₹0</div></div>
+        <div class="card"><div class="kpi-label">आज की बिक्री (₹)</div><div class="kpi-val" id="kpi-today">₹0</div></div>
+      </div>
+      <div class="card">
+        <h3>त्वरित एक्शन</h3>
+        <button class="btn" onclick="switchView('invoice')">नया बिल बनाओ</button>
+        <button class="btn secondary" onclick="switchView('history')">हिस्ट्री देखो</button>
+      </div>
+    </section>
+
+    <section id="view-invoice" class="view">
+      <div class="card">
+        <h3>नया बिल (Invoice)</h3>
+        <div class="row">
+          <div><label>ग्राहक का नाम</label><input id="cust-name" placeholder="उदा. रमेश पाटिल" /></div>
+          <div><label>फ़ोन नंबर</label><input id="cust-phone" placeholder="98XXXXXXXX" /></div>
+          <div><label>गाड़ी / ट्रैक्टर मॉडल</label><input id="vehicle" placeholder="Splendor / Mahindra" /></div>
+        </div>
+        <div class="row">
+          <div><label>पार्ट का नाम</label><input id="item-name" placeholder="Clutch Wire / Oil" /></div>
+          <div><label>मात्रा (Qty)</label><input id="item-qty" type="number" min="1" value="1" /></div>
+          <div><label>दर (₹)</label><input id="item-rate" type="number" min="0" value="0" /></div>
+          <div style="display:flex;align-items:flex-end;">
+            <button class="btn" style="width:100%" onclick="addItem()">+ आइटम जोड़ो</button>
+          </div>
+        </div>
+
+        <table>
+          <thead><tr><th>आइटम</th><th>Qty</th><th>दर</th><th>राशि</th><th class="no-print">हटाएं</th></tr></thead>
+          <tbody id="bill-items"></tbody>
+        </table>
+
+        <div style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <strong>कुल राशि: <span id="bill-total">₹0</span></strong>
+          <div class="no-print" style="display:flex;gap:8px;">
+            <button class="btn" onclick="saveInvoice()">बिल सेव करो</button>
+            <button class="btn secondary" onclick="window.print()">प्रिंट / PDF</button>
+          </div>
+        </div>
+        <div class="msg" id="inv-msg"></div>
+      </div>
+    </section>
+
+    <section id="view-history" class="view">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h3>बिल हिस्ट्री</h3>
+          <button class="btn danger no-print" onclick="clearAll()">सारा डेटा साफ़ करो</button>
+        </div>
+        <table>
+          <thead><tr><th>बिल ID</th><th>तारीख</th><th>ग्राहक</th><th>कुल</th><th>स्टेटस</th></tr></thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="view-verify" class="view">
+      <div class="card">
+        <h3>बिल वेरिफाई करो</h3>
+        <div class="row">
+          <div><label>बिल ID डालो</label><input id="verify-id" placeholder="INV-..." /></div>
+          <div style="display:flex;align-items:flex-end;">
+            <button class="btn" onclick="verifyInvoice()">जाँचो</button>
+          </div>
+        </div>
+        <div id="verify-result" style="margin-top:12px;"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'spareparts_invoices_v1';
+    let draftItems = [];
+
+    function loadInvoices() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+      catch { return []; }
+    }
+    function saveInvoices(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function switchView(name) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+      document.getElementById('view-' + name).classList.add('active');
+      if (name === 'dashboard') renderDashboard();
+      if (name === 'history') renderHistory();
+    }
+
+    document.querySelectorAll('nav button').forEach(btn => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+
+    function addItem() {
+      const name = document.getElementById('item-name').value.trim();
+      const qty = Math.max(1, Number(document.getElementById('item-qty').value) || 1);
+      const rate = Math.max(0, Number(document.getElementById('item-rate').value) || 0);
+      if (!name) return alert('पार्ट का नाम डालो');
+      draftItems.push({ name, qty, rate, amount: qty * rate });
+      document.getElementById('item-name').value = '';
+      document.getElementById('item-qty').value = '1';
+      document.getElementById('item-rate').value = '0';
+      renderDraft();
+    }
+
+    function removeItem(i) {
+      draftItems.splice(i, 1);
+      renderDraft();
+    }
+
+    function renderDraft() {
+      const tbody = document.getElementById('bill-items');
+      let total = 0;
+      tbody.innerHTML = draftItems.map((it, idx) => {
+        total += it.amount;
+        return `<tr>
+          <td>${it.name}</td><td>${it.qty}</td><td>₹${it.rate}</td><td>₹${it.amount}</td>
+          <td class="no-print"><button class="btn danger" style="padding:4px 8px;" onclick="removeItem(${idx})">X</button></td>
+        </tr>`;
+      }).join('');
+      document.getElementById('bill-total').textContent = '₹' + total;
+    }
+
+    function saveInvoice() {
+      if (!draftItems.length) return alert('कम से कम एक आइटम जोड़ो');
+      const total = draftItems.reduce((s, x) => s + x.amount, 0);
+      const inv = {
+        id: 'INV-' + Date.now().toString().slice(-6),
+        date: new Date().toISOString().slice(0, 10),
+        customer: document.getElementById('cust-name').value.trim() || 'Walk-in',
+        phone: document.getElementById('cust-phone').value.trim(),
+        vehicle: document.getElementById('vehicle').value.trim(),
+        items: [...draftItems],
+        total,
+        status: 'PAID'
+      };
+      const list = loadInvoices();
+      list.unshift(inv);
+      saveInvoices(list);
+      draftItems = [];
+      renderDraft();
+      document.getElementById('inv-msg').textContent = `बिल सेव हो गया: ${inv.id} (₹${total})`;
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      const list = loadInvoices();
+      const today = new Date().toISOString().slice(0, 10);
+      const total = list.reduce((s, x) => s + x.total, 0);
+      const todaySum = list.filter(x => x.date === today).reduce((s, x) => s + x.total, 0);
+      document.getElementById('kpi-count').textContent = list.length;
+      document.getElementById('kpi-total').textContent = '₹' + total;
+      document.getElementById('kpi-today').textContent = '₹' + todaySum;
+    }
+
+    function renderHistory() {
+      const list = loadInvoices();
+      const tbody = document.getElementById('history-body');
+      tbody.innerHTML = list.length ? list.map(x => `
+        <tr>
+          <td>${x.id}</td><td>${x.date}</td><td>${x.customer}</td>
+          <td>₹${x.total}</td><td class="badge-ok">${x.status}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="5">अभी कोई बिल नहीं है।</td></tr>';
+    }
+
+    function verifyInvoice() {
+      const id = document.getElementById('verify-id').value.trim().toUpperCase();
+      const found = loadInvoices().find(x => x.id.toUpperCase() === id);
+      const box = document.getElementById('verify-result');
+      if (!found) {
+        box.innerHTML = '<span style="color:var(--danger)">यह बिल ID नहीं मिला।</span>';
+        return;
+      }
+      box.innerHTML = `<div class="card">
+        <div class="badge-ok">VERIFIED (${found.status})</div>
+        <div>ID: <b>${found.id}</b> | तारीख: ${found.date}</div>
+        <div>ग्राहक: ${found.customer} | गाड़ी: ${found.vehicle || '-'}</div>
+        <div>कुल राशि: <b>₹${found.total}</b></div>
+      </div>`;
+    }
+
+    function clearAll() {
+      if (!confirm('क्या सारा बिल डेटा हटाना है?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      renderHistory();
+      renderDashboard();
+    }
+
+    renderDashboard();
+  </script>
+</body>
+</html>
