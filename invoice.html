@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpareParts Desk — Invoice</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top left, #1d4ed8, #0f172a 50%, #020617);
+      color: #f8fafc;
+      padding: 20px;
+    }
+    .wrap { max-width: 820px; margin: 0 auto; }
+    .actions {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+      margin-bottom: 16px;
+    }
+    .actions a, .actions button {
+      text-decoration: none; color: #f8fafc; border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(15,23,42,0.75); padding: 10px 16px; border-radius: 12px; font-size: 0.92rem; cursor: pointer;
+    }
+    .actions button.print-btn {
+      background: linear-gradient(135deg, #10b981, #059669); border: none; font-weight: 700;
+    }
+    .invoice-card {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .top {
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px;
+      border-bottom: 2px solid #e2e8f0; padding-bottom: 18px; margin-bottom: 20px;
+    }
+    .shop h1 { font-size: 1.5rem; color: #1d4ed8; }
+    .shop p { font-size: 0.88rem; color: #475569; margin-top: 4px; }
+    .meta { text-align: right; font-size: 0.9rem; color: #334155; }
+    .meta strong { color: #0f172a; }
+    .parties {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 16px;
+      margin-bottom: 20px; font-size: 0.92rem;
+    }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 0.92rem; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { background: #eff6ff; color: #1e3a8a; font-weight: 700; }
+    .num { text-align: right; }
+    .totals { max-width: 320px; margin-left: auto; font-size: 0.95rem; }
+    .totals .row { display: flex; justify-content: space-between; padding: 6px 0; }
+    .totals .grand {
+      border-top: 2px solid #0f172a; margin-top: 6px; padding-top: 10px;
+      font-size: 1.2rem; font-weight: 800; color: #1d4ed8;
+    }
+    .footer-note {
+      margin-top: 24px; padding-top: 14px; border-top: 1px dashed #cbd5e1;
+      text-align: center; font-size: 0.85rem; color: #64748b;
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .actions { display: none; }
+      .invoice-card { box-shadow: none; border-radius: 0; padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="actions">
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a href="dashboard.html">← डैशबोर्ड</a>
+        <a href="history.html">बिल हिस्ट्री</a>
+      </div>
+      <button type="button" class="print-btn" onclick="window.print()">🖨️ प्रिंट / PDF सेव करें</button>
+    </div>
+
+    <div class="invoice-card" id="invoiceCard">
+      <div class="top">
+        <div class="shop">
+          <h1>⚙️ SpareParts Desk</h1>
+          <p>Bike & Tractor Spare Parts • Lubricants & Accessories</p>
+        </div>
+        <div class="meta">
+          <div>Invoice No: <strong id="invNo">-</strong></div>
+          <div>दिनांक: <span id="invDate">-</span></div>
+          <div>ऑपरेटर: <span id="invOp">-</span></div>
+        </div>
+      </div>
+
+      <div class="parties">
+        <div>
+          <div style="font-size:0.78rem; color:#64748b; text-transform:uppercase;">ग्राहक विवरण</div>
+          <div style="font-weight:700; margin-top:4px;" id="custName">-</div>
+          <div style="color:#475569;" id="custPhone">-</div>
+        </div>
+        <div>
+          <div style="font-size:0.78rem; color:#64748b; text-transform:uppercase;">बिल स्थिति</div>
+          <div style="font-weight:700; color:#059669; margin-top:4px;">PAID / COUNTER BILL</div>
+          <div style="color:#475569;">GST Included (18%)</div>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>पार्ट / आइटम</th>
+            <th class="num">दर</th>
+            <th class="num">मात्रा</th>
+            <th class="num">कुल</th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody"></tbody>
+      </table>
+
+      <div class="totals">
+        <div class="row"><span>Subtotal</span><span id="subAmt">₹0</span></div>
+        <div class="row"><span>GST (18%)</span><span id="gstAmt">₹0</span></div>
+        <div class="row grand"><span>Grand Total</span><span id="grandAmt">₹0</span></div>
+      </div>
+
+      <div class="footer-note">
+        धन्यवाद! एक बार बिके हुए इलेक्ट्रिकल/सील्ड पार्ट्स की वापसी दुकान के नियमानुसार होगी।
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (sessionStorage.getItem("sp_verified") !== "true") {
+      window.location.href = "verify.html";
+    }
+
+    const raw = localStorage.getItem("sp_active_invoice");
+    const bills = JSON.parse(localStorage.getItem("sp_bills") || "[]");
+    const bill = raw ? JSON.parse(raw) : (bills[0] || null);
+
+    if (!bill) {
+      document.getElementById("invoiceCard").innerHTML =
+        '<p style="text-align:center; padding:30px; color:#475569;">अभी कोई इनवॉइस नहीं मिला। पहले <a href="dashboard.html" style="color:#1d4ed8;">डैशबोर्ड</a> से बिल बनाएं।</p>';
+    } else {
+      document.getElementById("invNo").textContent = bill.invoiceNo;
+      document.getElementById("invDate").textContent = bill.date;
+      document.getElementById("invOp").textContent = bill.operator || "Counter-1";
+      document.getElementById("custName").textContent = bill.customer;
+      document.getElementById("custPhone").textContent = bill.phoneOrVehicle;
+
+      document.getElementById("itemsBody").innerHTML = (bill.items || []).map((item, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${item.name} <span style="color:#64748b; font-size:0.82rem;">(${item.cat})</span></td>
+          <td class="num">₹${item.price}</td>
+          <td class="num">${item.qty}</td>
+          <td class="num">₹${item.price * item.qty}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("subAmt").textContent = "₹" + bill.subtotal;
+      document.getElementById("gstAmt").textContent = "₹" + bill.gst;
+      document.getElementById("grandAmt").textContent = "₹" + bill.total;
+    }
+  </script>
+</body>
+</html>
